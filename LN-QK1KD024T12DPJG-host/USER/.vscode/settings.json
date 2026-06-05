@@ -1,0 +1,7 @@
+{
+    "files.associations": {
+        "ADC.C": "cpp",
+        "power.h": "c",
+        "gpio.h": "c"
+    }
+}
