@@ -29,12 +29,11 @@
 #include "tim.h"
 #include "power.h"
 #include "PWM.h"
-#include "PmbusDrive.h"
 
 /*--------------------    --------------------*/
 #define Mversion 1 
 #define Sversion 1 
-#define uart_debug 0
+#define uart_debug 1
 #define Event_bit_ledlink (1 << 0)
 
 #define Rp 10000  // 10k
@@ -54,7 +53,7 @@
 #define USART_TASK_PRIO 6
 #define DELAY_MONITOR_TASK_PRIO 4 // ӳټ
 #define FAN_PWM_MAX 899 // PWM最大值，TIM1 PWM频率约10kHz
-#define SLAVE_ADC_AUTO_UPLOAD_ENABLE 1 // 1:auto upload; 0:only reply 0x10 query
+#define SLAVE_ADC_AUTO_UPLOAD_ENABLE 0 // 1:auto upload; 0:only reply 0x10 query
 
 // ջС
 #define ADC_STK_SIZE 150
@@ -141,7 +140,6 @@ void USART_Buff_Process(uint8_t *buff, uint16_t len);   // 串口3接收缓冲�
 int main(void)
 {
 
-    GPIO_init_all(); // 所有IO初始化
     SYS_Init();      // 初始化
 
 //		EN_12V1_ON;
@@ -167,7 +165,7 @@ int main(void)
     {
         Queuehandler_ModOutNum = xQueueCreate(1, 1); // 创建队列
     }
-    GPIO_IIC_OF_PMBUS_Init();
+    /* PB8(5.5V_RX_JC)、PB9(N5V2_JC)与PMBus软I2C引脚冲突，从机不使用PMBus，禁止在此初始化 */
     while (1)
     {
         // 创建开始任务
@@ -197,7 +195,7 @@ void ADC_task(void *pvParameters)
                 if (xSemaphoreTake(FillBuffMutex, portMAX_DELAY) == pdTRUE)
                 {
                     usart_Sen_dma(3, USART3_TX_BUF, 40);
-                    vTaskDelay(4);
+                    vTaskDelay(100);
                     xSemaphoreGive(FillBuffMutex);
                 }
 #endif
@@ -422,10 +420,10 @@ void test_task(void *pvParameters)
     {
 
         test();
-//        printf("\r\n");
-        //        vTaskGetRunTimeStats(strbuf1);
-        //        printf("任务           时间             占用");
-        //        printf("\n%s\n", strbuf1);
+        printf("\r\n");
+//			  vTaskGetRunTimeStats(strbuf1);
+//			  printf("任务           时间             占用");
+//	    	printf("\n%s\n", strbuf1);
 //        vTaskList(strbuf1);
 //        printf("-----------------------------------------------\n");
 //        printf("任务        当前状态 优先级 最小剩余 创建顺序");
@@ -511,11 +509,10 @@ int fgetc(FILE *f)
 void SYS_Init()
 {
 	
-    NVIC_init_all(); //  жϳʼ
+    NVIC_init_all(); //  中断初始化
     MYDMA_Config();  //  DMAáʼ
     Adc_Init();      //  ADCʼ
     GPIO_init_all(); //  GPIOʼ
-    //		TIM2_init_all(499,1199);
     Filter_Init(); //  ʼ˲
     delay_init();  //  ʱʼ
 		uart3_init(115200); //  ڳʼΪ115200
